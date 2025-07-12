@@ -98,6 +98,6 @@ fi
 
 ---
 
-**For even more security, you can add an HMAC (authentication tag) or use an authenticated cipher (AES-GCM) if available.**
+### For even more security, you can add an HMAC (authentication tag) or use an authenticated cipher (AES-GCM) if available
 
 However, `openssl enc` command on macOS and many Linux systems uses LibreSSL or older OpenSSL versions, which do not support AES-GCM or AEAD modes in the CLI utility. Whereas AES-CBC with PBKDF2 is supported everywhere.
