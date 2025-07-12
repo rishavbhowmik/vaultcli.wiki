@@ -98,6 +98,12 @@ fi
 
 ---
 
-### For even more security, you can add an HMAC (authentication tag) or use an authenticated cipher (AES-GCM) if available
+### How to guarantee data hasn’t been tampered with?
 
-However, `openssl enc` command on macOS and many Linux systems uses LibreSSL or older OpenSSL versions, which do not support AES-GCM or AEAD modes in the CLI utility. Whereas AES-CBC with PBKDF2 is supported everywhere.
+Most systems ship OpenSSL (and even macOS’s LibreSSL) without AEAD (GCM) support in the CLI, so for maximum portability Vaultcli uses PBKDF2+AES-CBC.
+
+If you want stronger tamper detection, you can add an HMAC of the ciphertext or use AEAD (AES-GCM) if available.
+
+But for most users, password-wrapping with PBKDF2+AES-CBC is the most widely compatible and “good enough” in a single-user vault context.
+
+
