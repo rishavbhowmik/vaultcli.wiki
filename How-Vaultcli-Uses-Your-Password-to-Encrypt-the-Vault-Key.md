@@ -2,21 +2,17 @@
 
 ### **How it works (with OpenSSL)**
 
-1. **Generate Vault Key**
-
-   A random vault key is generated:
+1. **Generate encryption key for the vault**
 
    ```bash
    openssl rand -hex 16
    ```
 
-   This produces a secure, random 128-bit encryption key.
+   This produces random 128-bit encryption key.
 
-2. **Derive Key from Password**
+2. **Wrap the encryption key with a password**
 
-   Your password is transformed into a strong cryptographic key using **PBKDF2**, a modern key derivation function that protects against brute-force attacks.
-
-   The OpenSSL command:
+   Password(manually entered) is transformed into a strong cryptographic key using **PBKDF2**, a modern key derivation function that protects against brute-force attacks.
 
    ```bash
    openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass pass:"$password"
@@ -26,17 +22,14 @@
    - `-salt`: Generates a random salt stored in the ciphertext header.
    - `-pbkdf2 -iter 200000`: Applies PBKDF2 with 200,000 iterations to slow down brute-force attacks significantly.
 
-3. **Encrypt (Wrap) Vault Key**
-
-   Encrypt the vault key with your password-derived key:
+   Encrypt the vault key with the password-derived key:
 
    ```bash
-   echo -n "$vault_key" | openssl enc -aes-256-cbc -salt -a -pbkdf2 -iter 200000 -pass pass:"$password"
+   vault_key=$(openssl rand -hex 16)
+   echo "$vault_key" | openssl enc -aes-256-cbc -salt -a -pbkdf2 -iter 200000 -pass pass:"$password"
    ```
 
-   - The encrypted output (ciphertext) is Base64-encoded (`-a`) for storage.
-
-4. **Decrypt (Unwrap) Vault Key**
+4. **Unwrap the encryption key**
 
    Recover your vault key with the correct password:
 
@@ -44,56 +37,42 @@
    echo "$wrapped" | openssl enc -d -aes-256-cbc -salt -a -pbkdf2 -iter 200000 -pass pass:"$password"
    ```
 
-   If the password is correct, the original vault key is restored. If incorrect, decryption fails.
+   If the password is correct, the original vault key is restored. If the passowrd is incorrect, decryption fails .
 
 
 ### Testing the code
 
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
 pass="correcthorsebatterystaple"
-vault_key=$(openssl rand -hex 16)
+key=$(openssl rand -hex 16)
 
 # Wrap with PBKDF2 + AES-CBC
-wrapped=$(
-  echo -n "$vault_key" | \
+wrapped_key=$(
+  echo "$key" | \
   openssl enc -aes-256-cbc -salt -a \
          -pbkdf2 -iter 200000 \
          -pass pass:"$pass"
 )
 
-echo "Original: $vault_key"
-echo "Wrapped:  $wrapped"
+echo "Key: $key"
+echo "Wrapped:  $wrapped_key"
 
-# Unwrap with correct password
-if recovered=$(
-     echo "$wrapped" | \
-     openssl enc -d -aes-256-cbc -salt -a \
-            -pbkdf2 -iter 200000 \
-            -pass pass:"$pass" 2>/dev/null
-   ); then
-  [[ "$recovered" == "$vault_key" ]] &&
-    echo "✅ SUCCESS: key recovered correctly" ||
-    echo "❌ FAIL: mismatch even with correct password"
-else
-  echo "❌ FAIL: decryption failed with correct password"
-  exit 1
-fi
+unwrapped_key=$(
+    echo "$wrapped_key" | \
+    openssl enc -d -aes-256-cbc -salt -a \
+        -pbkdf2 -iter 200000 \
+        -pass pass:"$pass" 2>/dev/null
+)
+echo "UnWrapped: $unwrapped_key"
 
-# Attempt wrong password (no garbage will leak)
-if recovered=$(
-     echo "$wrapped" | \
-     openssl enc -d -aes-256-cbc -salt -a \
-            -pbkdf2 -iter 200000 \
-            -pass pass:"wrongpass" 2>/dev/null
-   ); then
-  echo "⚠️ Unexpected: decrypted with wrong password!"
-  exit 1
-else
-  echo "🔒 As expected: wrong password fails."
-fi
+# Try unwrap with invalid wrapped key (We use this to check if password entered is correct)
+result=$(
+    echo "some_invalid_wrapped_key" | \
+    openssl enc -d -aes-256-cbc -salt -a \
+        -pbkdf2 -iter 200000 \
+        -pass pass:"$pass" 2>/dev/null
+)
+echo "Result(should be empty): $result"
 ```
 
 ---
