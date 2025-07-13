@@ -37,7 +37,7 @@
    echo "$wrapped" | openssl enc -d -aes-256-cbc -salt -a -pbkdf2 -iter 200000 -pass pass:"$password"
    ```
 
-   If the password is correct, the original vault key is restored. If the passowrd is incorrect, decryption fails .
+   If the password is correct, the original vault key is restored.
 
 
 ### Testing the code
@@ -65,7 +65,7 @@ unwrapped_key=$(
 )
 echo "UnWrapped: $unwrapped_key"
 
-# Try unwrap with invalid wrapped key (We use this to check if password entered is correct)
+# Try unwrap with invalid wrapped key
 result=$(
     echo "some_invalid_wrapped_key" | \
     openssl enc -d -aes-256-cbc -salt -a \
